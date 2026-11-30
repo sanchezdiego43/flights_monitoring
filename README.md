@@ -2,7 +2,7 @@
 
 Monitor 24/7 de precios de vuelos **Bogotá (BOG) → Brisbane (BNE)** para junio–julio de 2027, construido sobre **n8n self-hosted** (VPS / Easypanel). Cuando aparece una tarifa buena, envía alertas por **WhatsApp (Evolution API)** y sigue insistiendo hasta que se responda el mensaje.
 
-> Estado: v0.1, en puesta en marcha (30-nov-2026).
+> Estado: v0.1 **activo** desde el 30-nov-2026. Instancia Evolution `test1_whatsapp` → alertas a +57 322 900 0775.
 
 ## Requisitos del viaje
 

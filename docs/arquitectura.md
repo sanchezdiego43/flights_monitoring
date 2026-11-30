@@ -18,6 +18,9 @@
 - **Scraping directo** de Trip.com, Skyscanner y aerolíneas: frágil y con bloqueos anti-bot. Se descarta para un sistema 24/7.
 - **Travelpayouts / Aviasales Data API**: gratis, pero son precios en caché (2–7 días). Queda como fuente de confirmación en fase 2.
 
+### ¿Por qué no filtrar sin EE.UU. desde el principio?
+El motor de calendario solo acepta filtro por aerolínea; probado el 30-nov-2026, ignora `exclude_conns`. El buscador normal sí filtra escalas, pero cubre **un solo par de fechas por búsqueda**. Barrer ~10–13 salidas con el filtro costaría ~10–13 búsquedas por corrida en vez de 1. Por eso: calendario barato (excluyendo AA/UA/DL) → verificación sin EE.UU. solo cuando hay un candidato por debajo de 6,5M.
+
 ## Flujo del escáner (`Flights · Escáner BOG-BNE`)
 
 1. **Cada 3 horas** (minuto 7) o manual.

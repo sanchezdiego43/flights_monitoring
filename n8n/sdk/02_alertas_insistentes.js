@@ -19,7 +19,7 @@ const configNode = node({
     parameters: {
       mode: 'runOnceForAllItems',
       language: 'javaScript',
-      jsCode: "return [{ json: {\n  evolutionInstance: 'PENDIENTE_INSTANCIA',\n  alertNumber: '573229000775',\n  maxAttempts: 30,\n  resendEveryMs: 120000\n} }];"
+      jsCode: "return [{ json: {\n  evolutionInstance: 'test1_whatsapp',\n  alertNumber: '573229000775',\n  maxAttempts: 30,\n  resendEveryMs: 120000\n} }];"
     },
     position: [220, 300]
   },

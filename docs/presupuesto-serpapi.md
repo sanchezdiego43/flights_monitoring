@@ -8,6 +8,8 @@ Plan Free: **250 búsquedas/mes**, 50/hora. Consultar `/account.json` no consume
 | Verificación | 1 por corrida, solo si calendario < 6,5M | variable |
 | **Total** | | **≥ 240, al límite del plan** |
 
+El ciclo se renueva el **18 de cada mes** (`plan_renewal_date`). Las respuestas en caché de SerpApi (misma búsqueda en ~1h) no consumen cupo.
+
 ## Protección
 - Antes de cada corrida se revisa el cupo. Si quedan menos de `minSearchesReserve` (10), **la corrida se omite** y esas búsquedas quedan reservadas para verificar una oferta.
 - En meses de 31 días, o con varias verificaciones, el escáner puede pausarse los últimos 1–2 días del ciclo de facturación de SerpApi.

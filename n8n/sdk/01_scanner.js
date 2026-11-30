@@ -26,7 +26,7 @@ const configNode = node({
     parameters: {
       mode: 'runOnceForAllItems',
       language: 'javaScript',
-      jsCode: "return [{ json: {\n  tz: 'America/Bogota',\n  evolutionInstance: 'PENDIENTE_INSTANCIA',\n  alertNumber: '573229000775',\n  origin: 'BOG',\n  destination: 'BNE',\n  outboundFrom: '2027-06-12',\n  outboundTo: '2027-06-24',\n  latestReturn: '2027-07-26',\n  tripLengths: [31, 35, 38],\n  verifyBelow: 6500000,\n  watchBelow: 6200000,\n  fireBelow: 5500000,\n  minSearchesReserve: 10,\n  realertDropPct: 0.02,\n  minHistoryForRecord: 3,\n  excludeAirlines: 'AA,UA,DL',\n  blockedConnections: ['MIA','FLL','MCO','TPA','IAH','HOU','DFW','ATL','LAX','SFO','SEA','JFK','EWR','LGA','ORD','IAD','DCA','BOS','DEN','PHX','CLT','DTW','MSP','PHL','LAS','SAN','SLC','HNL','YYZ','YVR','YUL','YYC']\n} }];"
+      jsCode: "return [{ json: {\n  tz: 'America/Bogota',\n  evolutionInstance: 'test1_whatsapp',\n  alertNumber: '573229000775',\n  origin: 'BOG',\n  destination: 'BNE',\n  outboundFrom: '2027-06-12',\n  outboundTo: '2027-06-24',\n  latestReturn: '2027-07-26',\n  tripLengths: [31, 35, 38],\n  verifyBelow: 6500000,\n  watchBelow: 6200000,\n  fireBelow: 5500000,\n  minSearchesReserve: 10,\n  realertDropPct: 0.02,\n  minHistoryForRecord: 3,\n  excludeAirlines: 'AA,UA,DL',\n  calendarExcludeConns: true,\n  blockedConnections: ['MIA','FLL','MCO','TPA','IAH','HOU','DFW','ATL','LAX','SFO','SEA','JFK','EWR','LGA','ORD','IAD','DCA','BOS','DEN','PHX','CLT','DTW','MSP','PHL','LAS','SAN','SLC','HNL','YYZ','YVR','YUL','YYC']\n} }];"
     },
     position: [220, 300]
   },
@@ -59,7 +59,7 @@ const planificar = node({
     parameters: {
       mode: 'runOnceForAllItems',
       language: 'javaScript',
-      jsCode: "const cfg = $('Config').first().json;\nconst q = $input.first().json || {};\nconst raw = q.total_searches_left ?? q.plan_searches_left;\nconst left = raw === undefined || raw === null ? null : Number(raw);\nif (left !== null && left < cfg.minSearchesReserve) {\n  return [{ json: { go: false, searches_left: left, reason: 'Cupo SerpApi bajo, se omite la corrida' } }];\n}\nconst now = DateTime.now().setZone(cfg.tz);\nconst slot = Math.floor(now.hour / 3);\nconst idx = (now.ordinal + slot) % cfg.tripLengths.length;\nconst tripDays = cfg.tripLengths[idx];\nconst lastOut = DateTime.fromISO(cfg.latestReturn).minus({ days: tripDays });\nconst capOut = DateTime.fromISO(cfg.outboundTo);\nconst end = lastOut < capOut ? lastOut : capOut;\nreturn [{ json: {\n  go: true,\n  searches_left: left,\n  trip_days: tripDays,\n  date_range_start: cfg.outboundFrom,\n  date_range_end: end.toISODate(),\n  run_id: String($execution.id)\n} }];"
+      jsCode: "const cfg = $('Config').first().json;\nconst q = $input.first().json || {};\nconst raw = q.total_searches_left ?? q.plan_searches_left;\nconst left = raw === undefined || raw === null ? null : Number(raw);\nif (left !== null && left < cfg.minSearchesReserve) {\n  return [{ json: { go: false, searches_left: left, reason: 'Cupo SerpApi bajo, se omite la corrida' } }];\n}\nconst now = DateTime.now().setZone(cfg.tz);\nconst slot = Math.floor(now.hour / 3);\nconst idx = (now.ordinal + slot + 2) % cfg.tripLengths.length;\nconst tripDays = cfg.tripLengths[idx];\nconst lastOut = DateTime.fromISO(cfg.latestReturn).minus({ days: tripDays });\nconst capOut = DateTime.fromISO(cfg.outboundTo);\nconst end = lastOut < capOut ? lastOut : capOut;\nreturn [{ json: {\n  go: true,\n  searches_left: left,\n  trip_days: tripDays,\n  date_range_start: cfg.outboundFrom,\n  date_range_end: end.toISODate(),\n  run_id: String($execution.id)\n} }];"
     },
     position: [660, 300]
   },
@@ -123,6 +123,7 @@ const calendario = node({
         { name: 'date_range_start', value: expr("{{ $('Planificar búsqueda').first().json.date_range_start }}") },
         { name: 'date_range_end', value: expr("{{ $('Planificar búsqueda').first().json.date_range_end }}") },
         { name: 'exclude_airlines', value: expr("{{ $('Config').first().json.excludeAirlines }}") },
+        { name: 'exclude_conns', value: expr("{{ $('Config').first().json.calendarExcludeConns ? $('Config').first().json.blockedConnections.join(',') : '' }}") },
         { name: 'currency', value: 'COP' },
         { name: 'gl', value: 'co' },
         { name: 'hl', value: 'es' }
