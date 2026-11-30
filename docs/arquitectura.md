@@ -38,7 +38,7 @@ El motor de calendario solo acepta filtro por aerolínea; probado el 30-nov-2026
 ## Flujo de insistencia (`Flights · Alertas insistentes`)
 
 1. **Cada 2 minutos** lee las alertas con `status = pending`. Si no hay ninguna, termina sin llamar a Evolution.
-2. **Buscar respuestas WhatsApp**: `chat/findMessages` del número de alertas, últimos 25 mensajes.
+2. **Buscar respuestas WhatsApp**: `chat/findMessages` de los últimos 25 mensajes, tanto en el número de alertas (`@s.whatsapp.net`) como en su ID `@lid` (`replyLidJid`). WhatsApp guarda las respuestas entrantes bajo el `@lid`.
 3. **Decidir acción** por cada alerta:
    - Hay un mensaje entrante (`fromMe = false`) posterior a la creación de la alerta → `acked`, y se envía una confirmación.
    - `attempts >= 30` → `expired`, y se envía un aviso final.
@@ -77,5 +77,5 @@ El motor de calendario solo acepta filtro por aerolínea; probado el 30-nov-2026
 
 ## Limitaciones conocidas
 - La verificación revisa las escalas del **tramo de ida** que devuelve Google. El filtro `exclude_conns` debería aplicar a todo el itinerario, pero el regreso debe revisarse manualmente antes de pagar (la alerta lo recuerda).
-- Si WhatsApp identifica el chat por `@lid` en vez de `@s.whatsapp.net`, `findMessages` podría no ver la respuesta. Se valida en la prueba real.
+- El `@lid` (`231232650666227@lid`) está fijo en Config. Si algún día cambia (por ejemplo, al reinstalar WhatsApp o cambiar de instancia), las respuestas dejarían de detectarse: se obtiene listando contactos de la instancia (`chat/findContacts`) y buscando el pushName.
 - El plan gratis de SerpApi limita la frecuencia (ver `presupuesto-serpapi.md`).

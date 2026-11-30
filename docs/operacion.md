@@ -27,5 +27,5 @@
 | No corre el escáner | ¿Workflow publicado? Ejecución en *Executions* |
 | `go: false` en *Planificar búsqueda* | Cupo SerpApi bajo (`searches_left`) |
 | Calendario sin precios | Respuesta de *SerpApi calendario* (parámetros, error de SerpApi) |
-| La alerta no deja de insistir | Salida de *Buscar respuestas WhatsApp*: ¿aparece el mensaje con `fromMe: false`? ¿el chat usa `@lid`? |
+| La alerta no deja de insistir | Salida de *Buscar respuestas WhatsApp (LID)*: ¿aparece tu respuesta con `fromMe: false`? Si no, el `@lid` cambió: actualiza `replyLidJid` en Config |
 | No llega WhatsApp | Instancia conectada en Evolution; número con indicativo 57 |

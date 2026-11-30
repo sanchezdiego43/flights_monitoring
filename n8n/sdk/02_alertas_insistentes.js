@@ -19,7 +19,7 @@ const configNode = node({
     parameters: {
       mode: 'runOnceForAllItems',
       language: 'javaScript',
-      jsCode: "return [{ json: {\n  evolutionInstance: 'test1_whatsapp',\n  alertNumber: '573229000775',\n  maxAttempts: 30,\n  resendEveryMs: 120000\n} }];"
+      jsCode: "return [{ json: {\n  evolutionInstance: 'test1_whatsapp',\n  alertNumber: '573229000775',\n  replyLidJid: '231232650666227@lid',\n  maxAttempts: 30,\n  resendEveryMs: 120000\n} }];"
     },
     position: [220, 300]
   },
@@ -80,6 +80,27 @@ const buscarRespuestas = node({
   output: [{ success: true, data: { messages: { total: 1, pages: 1, currentPage: 1, records: [{ key: { fromMe: false, remoteJid: '573000000000@s.whatsapp.net' }, messageTimestamp: 1796060000 }] } } }]
 });
 
+const buscarRespuestasLid = node({
+  type: 'n8n-nodes-evolution-api.evolutionApi',
+  version: 1,
+  config: {
+    name: 'Buscar respuestas WhatsApp (LID)',
+    parameters: {
+      resource: 'chat-api',
+      operation: 'find-messages',
+      instanceName: expr("{{ $('Config').first().json.evolutionInstance }}"),
+      remoteJid: expr("{{ $('Config').first().json.replyLidJid }}"),
+      page: 1,
+      offset: 25
+    },
+    credentials: { evolutionApi: newCredential('Evolution Account') },
+    executeOnce: true,
+    onError: 'continueRegularOutput',
+    position: [990, 300]
+  },
+  output: [{ success: true, data: { messages: { records: [{ key: { fromMe: false, remoteJid: '231232650666227@lid' }, messageTimestamp: 1796060000 }] } } }]
+});
+
 const decidir = node({
   type: 'n8n-nodes-base.code',
   version: 2,
@@ -88,9 +109,9 @@ const decidir = node({
     parameters: {
       mode: 'runOnceForAllItems',
       language: 'javaScript',
-      jsCode: "const cfg = $('Config').first().json;\nconst pend = $('¿Hay pendientes?').all().map(i => i.json);\nconst resp = $input.first().json || {};\nconst data = resp.data ?? resp;\nlet recs = [];\nif (Array.isArray(data)) recs = data;\nelse if (Array.isArray(data?.messages?.records)) recs = data.messages.records;\nelse if (Array.isArray(data?.records)) recs = data.records;\nelse if (Array.isArray(data?.messages)) recs = data.messages;\nconst inbound = recs\n  .filter(m => m && m.key && m.key.fromMe === false)\n  .map(m => Number(m.messageTimestamp) * 1000)\n  .filter(t => t > 0);\nconst lastInbound = inbound.length ? Math.max(...inbound) : 0;\nconst now = Date.now();\nconst out = [];\nfor (const a of pend) {\n  const created = new Date(a.created_at).getTime();\n  const last = a.last_sent_at ? new Date(a.last_sent_at).getTime() : 0;\n  const attempts = Number(a.attempts) || 0;\n  const base = { alert_key: a.alert_key, message: a.message };\n  if (lastInbound > created) {\n    out.push({ ...base, status: 'acked', attempts, last_sent_at: a.last_sent_at, acked_at: new Date(lastInbound).toISOString() });\n  } else if (attempts >= cfg.maxAttempts) {\n    out.push({ ...base, status: 'expired', attempts, last_sent_at: a.last_sent_at, acked_at: null });\n  } else if (now - last >= cfg.resendEveryMs - 20000) {\n    out.push({ ...base, status: 'pending', attempts: attempts + 1, last_sent_at: new Date(now).toISOString(), acked_at: null });\n  }\n}\nreturn out.map(json => ({ json }));"
+      jsCode: "const cfg = $('Config').first().json;\nconst pend = $('¿Hay pendientes?').all().map(i => i.json);\nconst extract = (resp) => {\n  const data = (resp || {}).data ?? resp;\n  if (Array.isArray(data)) return data;\n  if (Array.isArray(data?.messages?.records)) return data.messages.records;\n  if (Array.isArray(data?.records)) return data.records;\n  if (Array.isArray(data?.messages)) return data.messages;\n  return [];\n};\nlet recs = extract($('Buscar respuestas WhatsApp').first().json);\ntry { recs = recs.concat(extract($('Buscar respuestas WhatsApp (LID)').first().json)); } catch (e) {}\nconst inbound = recs\n  .filter(m => m && m.key && m.key.fromMe === false)\n  .map(m => Number(m.messageTimestamp) * 1000)\n  .filter(t => t > 0);\nconst lastInbound = inbound.length ? Math.max(...inbound) : 0;\nconst now = Date.now();\nconst out = [];\nfor (const a of pend) {\n  const created = new Date(a.created_at).getTime();\n  const last = a.last_sent_at ? new Date(a.last_sent_at).getTime() : 0;\n  const attempts = Number(a.attempts) || 0;\n  const base = { alert_key: a.alert_key, message: a.message };\n  if (lastInbound > created) {\n    out.push({ ...base, status: 'acked', attempts, last_sent_at: a.last_sent_at, acked_at: new Date(lastInbound).toISOString() });\n  } else if (attempts >= cfg.maxAttempts) {\n    out.push({ ...base, status: 'expired', attempts, last_sent_at: a.last_sent_at, acked_at: null });\n  } else if (now - last >= cfg.resendEveryMs - 20000) {\n    out.push({ ...base, status: 'pending', attempts: attempts + 1, last_sent_at: new Date(now).toISOString(), acked_at: null });\n  }\n}\nreturn out.map(json => ({ json }));"
     },
-    position: [1100, 300]
+    position: [1210, 300]
   },
   output: [{ alert_key: '2027-06-18|2027-07-23|5350000', message: 'texto', status: 'pending', attempts: 2, last_sent_at: '2026-11-30T17:02:00.000Z', acked_at: null }]
 });
@@ -108,7 +129,7 @@ const actualizarAlerta = node({
       filters: { conditions: [{ keyName: 'alert_key', condition: 'eq', keyValue: expr('{{ $json.alert_key }}') }] },
       columns: { mappingMode: 'autoMapInputData', value: null }
     },
-    position: [1320, 300]
+    position: [1430, 300]
   },
   output: [{ id: 1, alert_key: '2027-06-18|2027-07-23|5350000', status: 'pending' }]
 });
@@ -124,7 +145,7 @@ const reunir = node({
       jsCode: "const cfg = $('Config').first().json;\nreturn $('Decidir acción').all().map(i => {\n  const a = i.json;\n  let text = null;\n  if (a.status === 'pending') text = '🔔 Recordatorio ' + a.attempts + '/' + cfg.maxAttempts + '\\n\\n' + a.message;\n  if (a.status === 'acked') text = '✅ Recibido, dejo de insistir con esta oferta. Cómprala desde el link si te sirve.';\n  if (a.status === 'expired') text = '⏸️ Dejé de insistir después de ' + a.attempts + ' intentos. La oferta sigue guardada en el histórico.';\n  return { json: { ...a, text } };\n}).filter(i => i.json.text);"
     },
     executeOnce: true,
-    position: [1540, 300]
+    position: [1650, 300]
   },
   output: [{ alert_key: '2027-06-18|2027-07-23|5350000', status: 'pending', attempts: 2, text: '🔔 Recordatorio 2/30' }]
 });
@@ -142,12 +163,12 @@ const enviar = node({
       messageText: expr('{{ $json.text }}')
     },
     credentials: { evolutionApi: newCredential('Evolution Account') },
-    position: [1760, 300]
+    position: [1870, 300]
   },
   output: [{ key: { id: 'ABC' }, status: 'PENDING' }]
 });
 
-const nota = sticky('## Alertas insistentes\nCada 2 min lee alertas con status=pending. Si respondiste cualquier cosa por WhatsApp después de crearse la alerta → acked y confirma. Si no → reenvía (máx. 30 intentos ≈ 1 h) y luego expired.\nLa respuesta se detecta con chat/findMessages (no toca los webhooks de Evolution).', [leerPendientes, hayPendientes, buscarRespuestas], { color: 5 });
+const nota = sticky('## Alertas insistentes\nCada 2 min lee alertas con status=pending. Si respondiste cualquier cosa por WhatsApp después de crearse la alerta → acked y confirma. Si no → reenvía (máx. 30 intentos ≈ 1 h) y luego expired.\nLa respuesta se detecta con chat/findMessages en el número y en su ID @lid (WhatsApp guarda las respuestas bajo @lid). No toca los webhooks de Evolution.', [leerPendientes, hayPendientes, buscarRespuestas], { color: 5 });
 
 export default workflow('flights-nagger', 'Flights · Alertas insistentes')
   .add(cadaDosMinutos)
@@ -155,6 +176,7 @@ export default workflow('flights-nagger', 'Flights · Alertas insistentes')
   .to(leerPendientes)
   .to(hayPendientes)
   .to(buscarRespuestas)
+  .to(buscarRespuestasLid)
   .to(decidir)
   .to(actualizarAlerta)
   .to(reunir)

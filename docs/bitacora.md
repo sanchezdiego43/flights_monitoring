@@ -16,3 +16,8 @@
 - Prueba real de WhatsApp: el recordatorio 1/30 se envió correctamente. `findMessages` devuelve el chat con `remoteJid = 573229000775@s.whatsapp.net`.
 - Ambos workflows **publicados y activos** (30-nov-2026, ~12:15 COT).
 - Nota de seguridad: la respuesta de `/account.json` incluye la API key de SerpApi y queda en el log de ejecuciones de n8n (instancia privada).
+
+## 2026-11-30 — fix: respuestas bajo @lid
+- Problema: Diego respondió la prueba, pero el sistema siguió insistiendo.
+- Causa: WhatsApp guarda la respuesta bajo el ID `231232650666227@lid` y no bajo `573229000775@s.whatsapp.net`; `findMessages` filtrando por número no la veía. Se diagnosticó listando contactos de la instancia (workflow temporal, ya archivado).
+- Fix: el workflow de alertas consulta ambos IDs (`alertNumber` y `replyLidJid` en Config) y une los resultados. Prueba real: la respuesta de las 12:14 se detectó, la alerta quedó `acked` y llegó la confirmación ✅.
